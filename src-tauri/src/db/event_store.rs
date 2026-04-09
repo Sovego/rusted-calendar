@@ -1,3 +1,4 @@
+use chrono::Utc;
 use rusqlite::{Connection, Result};
 
 pub struct EventLogEntry {
@@ -19,15 +20,46 @@ pub fn append(
     payload: &str,
     origin: &str,
 ) -> Result<i64> {
-    todo!()
+    let timestamp = Utc::now().to_rfc3339();
+    conn.execute(
+        "INSERT INTO event_log (timestamp, entity_type, entity_id, operation, payload, origin)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        rusqlite::params![timestamp, entity_type, entity_id, operation, payload, origin],
+    )?;
+    Ok(conn.last_insert_rowid())
 }
 
 pub fn get_unsynced(conn: &Connection) -> Result<Vec<EventLogEntry>> {
-    todo!()
+    let mut stmt = conn.prepare(
+        "SELECT sequence_id, timestamp, entity_type, entity_id, operation, payload, origin, synced
+         FROM event_log
+         WHERE synced = 0
+         ORDER BY sequence_id",
+    )?;
+
+    let entries = stmt.query_map([], |row| {
+        Ok(EventLogEntry {
+            sequence_id: row.get(0)?,
+            timestamp: row.get(1)?,
+            entity_type: row.get(2)?,
+            entity_id: row.get(3)?,
+            operation: row.get(4)?,
+            payload: row.get(5)?,
+            origin: row.get(6)?,
+            synced: row.get::<_, i64>(7)? != 0,
+        })
+    })?
+    .collect::<Result<Vec<_>>>()?;
+
+    Ok(entries)
 }
 
 pub fn mark_synced(conn: &Connection, sequence_id: i64) -> Result<()> {
-    todo!()
+    conn.execute(
+        "UPDATE event_log SET synced = 1 WHERE sequence_id = ?1",
+        rusqlite::params![sequence_id],
+    )?;
+    Ok(())
 }
 
 #[cfg(test)]
