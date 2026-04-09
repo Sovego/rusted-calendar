@@ -1,4 +1,8 @@
-<main>
-  <h1>Rusted Calendar</h1>
-  <p>Foundation scaffold working.</p>
-</main>
+<script lang="ts">
+  import Layout from "./lib/components/Layout.svelte";
+  import MonthView from "./lib/components/MonthView.svelte";
+</script>
+
+<Layout>
+  <MonthView />
+</Layout>
